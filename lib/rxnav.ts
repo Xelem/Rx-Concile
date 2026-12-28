@@ -12,6 +12,9 @@ export interface DrugClassification {
     drugName?: string
     classes: DrugClassItem[]
     fetchedAt: string
+    // True when RxNav could not be reached. An empty `classes` list on its own
+    // only means that RxNav answered and has no class for this code.
+    lookupFailed?: boolean
 }
 
 interface RxNavRawItem {
@@ -73,13 +76,22 @@ export class RxNavService {
         }
     }
 
-    private extractRelevantClasses(raw: RxNavApiSuccess): DrugClassItem[] {
+    private extractRelevantClasses(
+        raw: RxNavApiSuccess,
+        rxcui: string,
+    ): DrugClassItem[] {
         const list = raw.rxclassDrugInfoList?.rxclassDrugInfo
         if (!Array.isArray(list)) return []
 
+        // RxNav also returns classes for related products. Asking for plain
+        // hydrochlorothiazide, for example, returns its combinations with ARBs
+        // first. Only the medicine itself, or else its ingredient, counts.
+        const itself = list.filter(i => i.minConcept?.rxcui === rxcui)
+        const ingredient = list.filter(i => i.minConcept?.tty === 'IN')
+
         const candidates: DrugClassItem[] = []
 
-        for (const item of list) {
+        for (const item of [...itself, ...ingredient]) {
             const cls = item.rxclassMinConceptItem
             if (!cls || !cls.className) continue
 
@@ -152,7 +164,10 @@ export class RxNavService {
 
                 if (settledResult.status === 'fulfilled') {
                     const rawData = settledResult.value
-                    const classes = this.extractRelevantClasses(rawData)
+                    const classes = this.extractRelevantClasses(
+                        rawData,
+                        rxcui,
+                    )
 
                     const drugName =
                         rawData.rxclassDrugInfoList?.rxclassDrugInfo?.[0]
@@ -171,6 +186,13 @@ export class RxNavService {
                         `Failed to fetch RxNav data for rxcui ${rxcui}:`,
                         settledResult.reason,
                     )
+                    // Not cached, so the next check tries again.
+                    results[index] = {
+                        rxcui: rxcui,
+                        classes: [],
+                        fetchedAt: new Date().toISOString(),
+                        lookupFailed: true,
+                    }
                 }
             })
         } catch (error) {

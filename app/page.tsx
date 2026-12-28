@@ -13,7 +13,8 @@ import MedicationList, {
     MappedMedicationRequest,
 } from '@/components/MedicationList'
 import { RxNavService } from '@/lib/rxnav'
-import { findDuplicates } from '@/lib/medication-utils'
+import { findDuplicates, findUncheckedMeds } from '@/lib/medication-utils'
+import UncheckedMedsNotice from '@/components/UncheckedMedsNotice'
 import AlertSection, { Alert } from '@/components/AlertSection'
 import AlertBox from '@/components/AlertBox'
 import Error from '@/components/Error'
@@ -88,9 +89,9 @@ export default function DashboardPage() {
                     )
 
                     const rxNavService = RxNavService.getInstance()
-                    const drugClasses = await rxNavService.getDrugClasses([
-                        coding?.code || '',
-                    ])
+                    const drugClasses = await rxNavService.getDrugClasses(
+                        coding?.code ? [coding.code] : [],
+                    )
 
                     return {
                         id: res.id,
@@ -143,7 +144,7 @@ export default function DashboardPage() {
 
         if (duplicates.length > 0) {
             duplicates.forEach(duplicate => {
-                const alertId = duplicate.matchKey
+                const alertId = duplicate.id
                 if (!dismissedAlertIds.has(alertId)) {
                     newAlerts.push({
                         id: alertId,
@@ -153,7 +154,7 @@ export default function DashboardPage() {
                                 : 'Therapeutic Duplication Warning',
                         description:
                             duplicate.type === 'Exact'
-                                ? `Patient is prescribed multiple medications from the class ${duplicate.matchKey}.`
+                                ? `${duplicate.matchKey} is on the active list more than once.`
                                 : `Multiple active medications found in class: ${duplicate.matchKey}. This may indicate redundant therapy.`,
                         medsInvolved: duplicate.medications.map(m => ({
                             name: m.name,
@@ -474,6 +475,10 @@ export default function DashboardPage() {
                                 />
                             </div>
                         )}
+
+                        <UncheckedMedsNotice
+                            unchecked={findUncheckedMeds(meds)}
+                        />
 
                         {alerts &&
                             alerts.length > 0 &&
