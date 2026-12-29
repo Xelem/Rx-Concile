@@ -5,18 +5,25 @@
 ![License](https://img.shields.io/badge/license-MIT-blue.svg)
 ![Status](https://img.shields.io/badge/status-Active-success.svg)
 
+> **Demo, not clinical advice.** RxConcile runs on test data and must not be used for real patients.
+
+![Two medicines from the same class trigger a warning](docs/duplicate-warning.png)
+
+_Screenshots use a made-up patient._
+
 ## 🌐 Live Demo
 
 Try out the application connected to a public EHR sandbox: **[Launch Demo](https://bit.ly/rxconcile)**
 
-> **Note**: For the best experience, please select one of the **first 2 patients** in the sandbox to see the conflict detection in action.
+To see a warning, open any patient and use **Add Medication** to prescribe **Ibuprofen 600mg**, then **Naproxen sodium 220 MG**. Both belong to the class "Propionic acid derivatives", so RxConcile flags them.
 
 > **Disclaimer**: The live demo connects to the public **SMART HealthIT FHIR Sandbox**. Service availability depends on their server status and may experience occasional downtime.
 
 ## 🚀 Key Features
 
 -   **SMART on FHIR Integration**: Seamlessly authenticates and retrieves patient data (Demographics, Medications, Conditions) from FHIR-compliant EHRs (tested with Logica/Meld Sandbox).
--   **Therapeutic Duplication Detection**: Leverages the **NLM RxNav API** to analyze drug classes (ATC, VA, MOA) and automatically flag potential therapeutic duplications (e.g., two different NSAIDs prescribed simultaneously).
+-   **Therapeutic Duplication Detection**: Leverages the **NLM RxNav API** to analyze drug classes (ATC, VA, MOA) and automatically flag potential therapeutic duplications (e.g., ibuprofen and naproxen prescribed together).
+-   **Honest about gaps**: If a drug class cannot be found, or the lookup fails, RxConcile names the medicines it could not check instead of staying silent.
 -   **Real-Time Write-Back**:
     -   **Discontinue**: Allows providers to stop duplicate or unnecessary medications directly from the dashboard.
     -   **Prescribe**: Interface to prescribe new medications with dosage instructions, writing `MedicationRequest` resources back to the server.
@@ -25,7 +32,7 @@ Try out the application connected to a public EHR sandbox: **[Launch Demo](https
 
 ## 🛠️ Technology Stack
 
--   **Framework**: [Next.js 14](https://nextjs.org/) (App Router)
+-   **Framework**: [Next.js 16](https://nextjs.org/) (App Router)
 -   **Language**: [TypeScript](https://www.typescriptlang.org/)
 -   **Styling**: [Tailwind CSS](https://tailwindcss.com/)
 -   **Components**: [Shadcn UI](https://ui.shadcn.com/)
@@ -37,7 +44,7 @@ Try out the application connected to a public EHR sandbox: **[Launch Demo](https
 
 Before running the application, ensure you have the following:
 
-1.  **Node.js**: Version 18.17 or later.
+1.  **Node.js**: Version 20.9 or later (22.18 or later to run the tests).
 2.  **SMART on FHIR Sandbox**: An account with a FHIR sandbox provider like [Logica (Meld)](https://meld.interop.community/) or the [Epic on FHIR Sandbox](https://fhir.epic.com/).
 3.  **Client ID**: You must register an app in your sandbox to obtain a `Client ID`.
     -   **Launch URL**: `http://localhost:3000/launch`
@@ -94,7 +101,10 @@ Since this is a SMART on FHIR app, it expects to be launched by an EHR. You cann
 Upon login, you will see the **Active Medications** list.
 
 -   **Review**: See all active prescriptions for the patient.
--   **Alerts**: Red warning boxes appear at the top if therapeutic duplications are detected (e.g., "Multiple active medications found in class: NSAID").
+-   **Alerts**: Red warning boxes appear at the top if therapeutic duplications are detected (e.g., "Multiple active medications found in class: Propionic acid derivatives").
+-   **Duplicate check incomplete**: A yellow box lists any medicine whose drug class is unknown, and why.
+
+![The yellow box shown when a lookup fails](docs/lookup-failed.png)
 
 ### 2. Handling Alerts
 
@@ -113,6 +123,19 @@ Upon login, you will see the **Active Medications** list.
 
 Toggle the view using the **View Conditions** button to see a list of the patient's active diagnoses and problems.
 
+## 🧪 Tests
+
+```bash
+npm test
+```
+
+The tests cover the duplicate check and the drug class lookup, including what happens when the lookup fails. They do not need a network connection.
+
+## ⚠️ Known Limits
+
+-   Each medicine is compared by one drug class only. Aspirin 81mg is classed as a platelet aggregation inhibitor, so aspirin with ibuprofen does not give a warning.
+-   It only looks for duplicates. It does not check interactions, allergies or doses.
+
 ## 📂 Project Structure
 
 ```
@@ -127,11 +150,13 @@ rx-concile/
 │   ├── AlertBox.tsx    # Feedback alerts
 │   ├── AlertSection.tsx# Clinical warnings
 │   ├── MedicationList.tsx
+│   ├── UncheckedMedsNotice.tsx # Medicines that could not be checked
 │   └── ConditionList.tsx
 ├── lib/
 │   ├── rxnav.ts        # Service for NLM RxNav API interactions
 │   ├── utils.ts        # Tailwind class merger
 │   └── medication-utils.ts # Logic for finding duplicates
+├── docs/               # Screenshots
 └── public/
 ```
 

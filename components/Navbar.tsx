@@ -19,6 +19,9 @@ const Navbar = () => {
 
     return (
         <nav className="bg-white border-b border-slate-200 shadow-sm">
+            <p className="bg-amber-100 text-amber-900 text-center text-sm font-semibold px-4 py-1.5">
+                Demo, not clinical advice. Do not use it for real patients.
+            </p>
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
                 <div className="flex items-center gap-2">
                     <div className="bg-blue-600 p-1.5 rounded-lg">

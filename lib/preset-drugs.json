@@ -7,11 +7,11 @@
         "code": "313988",
         "class": "Loop Diuretic"
     },
-    { "name": "Artovastatin 10mg", "code": "83367", "class": "Statin" },
+    { "name": "Atorvastatin 10mg", "code": "83367", "class": "Statin" },
     {
         "name": "Acetaminophen 325 mg oral tablet",
         "code": "313782",
-        "class": "NSAID"
+        "class": "Analgesic"
     },
     {
         "name": "Amoxicillin 250 MG / Clavulanate 125 MG Oral Tablet",
