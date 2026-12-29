@@ -160,10 +160,134 @@ rx-concile/
 └── public/
 ```
 
-## 🔮 Future Roadmap
+## 🔮 Roadmap and Scope
 
--   **Patient-Friendly Summaries**: AI-driven "Plain English" explanations of complex medical regimens for patients.
--   **Restart Logic**: Workflows to handle medication restart logic for previously discontinued drugs.
+This section is the working guide for the project: what gets built, in what order, what stays out, and what each step is meant to teach.
+
+**The problem:** when patients move between care settings, their medication lists disagree. Stopped medicines are still listed, doses differ, and the same medicine appears twice. Reconciling the lists by hand is slow, and mistakes harm patients.
+
+| Phase | What it delivers | Target | Status |
+| :-- | :-- | :-- | :-- |
+| 1. Reliable demo | A labelled, tested duplicate check that admits what it could not check | 10 Jan 2027 | Merged, two checks left |
+| 2. One AI step | Medicine-name matching, measured against known answers | 15 Mar to 7 Apr 2027 | Not started |
+| 3. Cloud and medicine identity | AWS deployment, video, IDMP-style product matching | After phase 2, dates not set | Not started |
+| 4. Evaluated agent | A larger, evaluated AI agent that grows out of phase 2 | By 31 Dec 2027 | Planned |
+
+### Phase 1: Reliable demo
+
+-   [x] "Demo, not clinical advice" label on every page
+-   [x] Clear message when a drug class lookup fails or finds nothing
+-   [x] Automatic tests for the duplicate check and the class lookup
+-   [x] README with screenshots and steps that trigger a warning
+-   [x] Fix: the check crashed when the same medicine was listed twice and its lookup failed
+-   [x] Fix: some medicines were given the class of a combination product
+-   [x] Fix: wrong label for acetaminophen and misspelt atorvastatin in the medicine list
+-   [ ] Try the ibuprofen and naproxen warning on the live app
+-   [ ] Add 10 pharmacist-chosen medicine pairs as test cases
+
+**Not in this phase:** AI, new checks, or a redesign.
+
+### Phase 2: One AI step
+
+The suggested step is **matching medicine names**: linking free-text or differently written names to the right medicine. Build in this order:
+
+1.  [ ] Confirm which AI step to build
+2.  [ ] Build the test set with known answers **before** any AI code (about 30 cases if time is short)
+3.  [ ] Build the AI step in TypeScript
+4.  [ ] Score it in Python
+5.  [ ] Publish an error report, with dangerous errors listed first
+6.  [ ] Require a human check before any AI result is accepted
+7.  [ ] Keep a log of what the AI changed
+8.  [ ] Store products with IDMP-style details: substance, strength, dose form and manufacturer
+9.  [ ] Write one page on the problem, what was built and the measured result
+
+**How the AI should behave**
+
+-   [ ] Refuse to answer when the data cannot support an answer
+-   [ ] Pass every AI output through fixed rules before a person sees it
+-   [ ] Label AI output and record where it came from: which model and which records (FHIR `Provenance`)
+
+**How it should be measured**
+
+-   [ ] Compare results with and without a terminology ancestor table (a lookup of parent and child drug concepts)
+-   [ ] Ask each question three times to see whether the answer stays the same
+
+**Test cases to include**
+
+-   [ ] Hard edge cases, not only typical ones (model: the EdgeCase-EHR benchmark)
+-   [ ] A medicine stopped and then restarted
+-   [ ] A dose corrected after the fact
+-   [ ] Unit and dose conversions
+-   [ ] Cases with no valid answer, where the right response is to refuse
+
+### Phase 3: Cloud and medicine identity
+
+-   [ ] Run RxConcile on AWS with a live demo
+-   [ ] Record a 3-minute walkthrough video
+-   [ ] Version 2: full medicine identity matching, IDMP-style
+
+### Phase 4: Evaluated agent
+
+This may become its own repository.
+
+-   [ ] Questions about medicines using RxNorm: brand, generic and combination products
+-   [ ] Show each step for a person to review and redo: question, codes chosen, query, answer
+-   [ ] Grow to about 30 questions, with every mistake given a named error type
+-   [ ] Use SQL on FHIR views instead of hand-written SQL
+-   [ ] Grow to 100 or more questions, with a published technical report
+-   [ ] Run the same questions over openEHR or OMOP data and compare
+-   [ ] Let other AI tools connect through MCP (Model Context Protocol)
+
+### 💡 Idea bank
+
+Good ideas with no phase yet. Nothing here gets built until it is moved into a phase.
+
+| Idea | Why it matters |
+| :-- | :-- |
+| **Side-effect follow-up**: when a medicine is stopped for a side effect, record whether the effect went away (dechallenge) and whether it came back on restart (rechallenge) | A pharmacist's detail that most medication lists leave out |
+| **Restart Logic**: workflows for restarting medicines that were discontinued | Pairs naturally with side-effect follow-up |
+| **Reading lists from different sources**: stop dates, reasons for stopping and corrections must survive the import | This is the core of real reconciliation |
+| **More than one class per medicine** | Would catch aspirin with ibuprofen, which is missed today |
+| **Interaction checks** | The NLM interaction API was discontinued, so this needs another source, such as DrugBank or openFDA |
+| **Polypharmacy and side-effect flags** | Useful for patients on many medicines |
+| **Patient-Friendly Summaries**: AI-written "Plain English" explanations of complex regimens | Helps patients, but only after phase 2 shows how to measure and check AI output |
+
+### 🚫 Out of scope
+
+-   Real patients or real patient data. RxConcile uses test data only.
+-   Clinical advice, or any claim that the app is safe for clinical use.
+-   AI results accepted without a human check.
+-   More than one AI step in phase 2.
+-   The discontinued NLM interaction API.
+-   Allergy and dose checks. Nothing is planned for these.
+-   Publishing SNOMED CT files here before checking the licence terms.
+
+### 📏 Rules that keep the scope small
+
+1.  New ideas go into the idea bank first, never straight into the build.
+2.  Phase 2 closes to new ideas on 1 March 2027. After that, adding one means removing one.
+3.  If time runs short, shrink phase 2 to one AI step, about 30 test cases and one page of results.
+4.  Code written with AI help is not published until I can explain it without help.
+5.  A phase is done only when I can explain it, not just when it runs.
+
+### 🎓 What each phase should teach
+
+| Phase | Learn | Learned when I can explain |
+| :-- | :-- | :-- |
+| 1 | Unit testing, test data, reviewing AI-written code, deployment | What each test protects against, how the app is deployed, and why it is not clinical advice |
+| 2 | LLM engineering in TypeScript, evaluation design, Python for scoring, basic statistics (confidence intervals, sensitivity and specificity) | How the AI was measured, which errors are dangerous and why, and what a human must check |
+| 3 | AWS deployment, medicine identification standards (ISO IDMP), RDF and SPARQL basics | To be set when the phase is planned |
+| 4 | MCP servers, error taxonomies, larger evaluations | To be set when the phase is planned |
+
+**Before phase 2:** two separate projects come first, SQL over FHIR (by 14 Feb 2027) and a Python data pipeline (by 14 Mar 2027). They build the SQL and Python skills that phase 2 relies on.
+
+**Reading and courses for phase 2**
+
+-   MedHELM (part of [Stanford HELM](https://github.com/stanford-crfm/helm)) and FHIR-AgentBench: how others test language models on clinical tasks and on FHIR
+-   [AI Transparency on FHIR](https://build.fhir.org/ig/HL7/aitransparency-ig/en/): how to label AI output. Still changing, so check the exact fields when building
+-   [Databricks on agents and SNOMED CT](https://www.databricks.com/blog/power-genie-agents-snomed-ct-and-other-industry-ontologies): the source of the ancestor table comparison
+-   [openEHR discussion on adverse events](https://discourse.openehr.org/t/17513): the source of the side-effect follow-up idea
+-   Coursera: "Evaluate LLMs: Test and Prove Significance" and "Safeguard LLM Outputs: Test and Evaluate"
 
 ## 🤝 Contributing
 
